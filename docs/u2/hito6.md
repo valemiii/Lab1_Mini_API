@@ -15,7 +15,7 @@ Referencia entre bases: cada reseña guarda `productoId` como String UUID de `pr
 
 | Endpoint | Lee de PostgreSQL | Lee/escribe en MongoDB | Consultas en total (con 50 documentos) |
 |---|---|---|---|
-| `POST /api/resenas` | Comprueba que existe el producto por UUID; también resuelve el UUID del usuario autenticado. Si el producto no existe responde 404. | Crea la reseña solo después de validar ambas referencias. | 2 lecturas PostgreSQL y 1 creación MongoDB. |
+| `POST /api/resenas` | Comprueba que existe el producto por UUID; también resuelve el UUID del usuario autenticado. Si no existe responde 404 con `productoId no existe en PostgreSQL`. | Crea la reseña solo después de validar ambas referencias. | 2 lecturas PostgreSQL y 1 creación MongoDB. |
 | `GET /api/products/:id/resenas` | A cargo de Daniel. | A cargo de Daniel. | A cargo de Daniel. |
 | `GET /api/resenas` | Obtiene los productos de la página con `findManyByIds` en una consulta `in`. | Ejecuta la consulta paginada y el conteo. | 3 operaciones cuando hay resultados: find + count + un findMany PostgreSQL; no 52 consultas. |
 

@@ -96,7 +96,7 @@ const create = async (body, userId) => {
     throw new HttpError(400, "productoId debe ser un UUID válido");
   }
   const producto = await productsRepository.findById(productoId);
-  if (!producto) throw new HttpError(404, "Producto no existe");
+  if (!producto) throw new HttpError(404, "productoId no existe en PostgreSQL");
   return repo.create({ ...data, usuarioId: usuario.uuid });
 };
 
