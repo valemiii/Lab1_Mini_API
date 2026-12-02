@@ -1,12 +1,44 @@
-const resenaService = require("../services/resena.service");
+const service = require("../services/resena.service");
 
-const crear = async (req, res, next) => {
+const list = async (req, res, next) => {
   try {
-    const resena = await resenaService.crear(req.body);
-    res.status(201).json(resena);
+    res.json(await service.list(req.query));
   } catch (error) {
     next(error);
   }
 };
 
-module.exports = { crear };
+const getById = async (req, res, next) => {
+  try {
+    res.json(await service.getById(req.params.id));
+  } catch (error) {
+    next(error);
+  }
+};
+
+const create = async (req, res, next) => {
+  try {
+    res.status(201).json(await service.create(req.body, req.user.id));
+  } catch (error) {
+    next(error);
+  }
+};
+
+const update = async (req, res, next) => {
+  try {
+    res.json(await service.update(req.params.id, req.body, req.user));
+  } catch (error) {
+    next(error);
+  }
+};
+
+const remove = async (req, res, next) => {
+  try {
+    await service.remove(req.params.id, req.user);
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = { list, getById, create, update, remove };
