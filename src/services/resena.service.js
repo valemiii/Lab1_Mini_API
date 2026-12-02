@@ -87,9 +87,20 @@ const create = async (body, userId) => {
   return repo.create({ ...data, usuarioId: usuario.uuid });
 };
 
+const assertOwner = async (doc, user) => {
+  if (user?.role === "ADMIN") return;
+  if (!user || !Number.isInteger(user.id)) {
+    throw new HttpError(401, "El usuario del token no existe");
+  }
+  const usuario = await usersRepository.findUuidById(user.id);
+  if (!usuario) throw new HttpError(401, "El usuario del token no existe");
+  if (doc.usuarioId !== usuario.uuid) {
+    throw new HttpError(403, "Solo el autor o ADMIN puede modificar o borrar este documento");
+  }
+};
 const update = async (id, body, user) => {
   const doc = await getById(id);
-  // (Samuel agregará aquí la regla 403: solo el autor o ADMIN)
+  await assertOwner(doc, user);
   const changes = pick(body, PATCH_FIELDS);
   if (Object.keys(changes).length === 0) {
     throw new HttpError(400, `Solo se puede cambiar: ${PATCH_FIELDS.join(", ")}`);
@@ -99,8 +110,8 @@ const update = async (id, body, user) => {
 };
 
 const remove = async (id, user) => {
-  await getById(id);
-  // (Samuel agregará aquí la regla 403: solo el autor o ADMIN)
+  const doc = await getById(id);
+  await assertOwner(doc, user);
   if (!(await repo.deleteById(id))) throw new HttpError(404, "No existe");
 };
 
