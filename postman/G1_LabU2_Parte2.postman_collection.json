@@ -43,7 +43,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"CAMBIEN@correo.com\",\n  \"password\": \"CAMBIEN\"\n}"
+              "raw": "{\n  \"email\": \"admin@apdaf.com\",\n  \"password\": \"Admin123*\"\n}"
             }
           }
         }
@@ -140,6 +140,18 @@
           "name": "04 · POST válido → 201 (guarda id)",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const response = await pm.sendRequest(pm.variables.get(\"baseUrl\") + \"/api/products\");",
+                  "const product = response.json().find(item => item.uuid);",
+                  "if (!product) throw new Error(\"Se necesita un producto de prueba con UUID\");",
+                  "pm.variables.set(\"productoIdHito4\", product.uuid);"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -171,7 +183,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"CAMBIEN\": \"UN DOCUMENTO VÁLIDO CON EL ID DE UN REGISTRO QUE EXISTE EN POSTGRESQL\"\n}"
+              "raw": "{\n  \"productoId\": \"{{productoIdHito4}}\",\n  \"calificacion\": 4,\n  \"comentario\": \"Buena calidad del uniforme escolar.\",\n  \"userId\": 9999\n}"
             },
             "auth": {
               "type": "bearer",
@@ -258,7 +270,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/{{recurso}}?CAMBIEN=valor&sort=-CAMBIEN",
+              "raw": "{{baseUrl}}/api/{{recurso}}?estado=publicada&sort=-createdAt",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -268,12 +280,12 @@
               ],
               "query": [
                 {
-                  "key": "CAMBIEN",
-                  "value": "valor"
+                  "key": "estado",
+                  "value": "publicada"
                 },
                 {
                   "key": "sort",
-                  "value": "-CAMBIEN"
+                  "value": "-createdAt"
                 }
               ]
             }
@@ -494,7 +506,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"CAMBIEN\": \"un campo editable\"\n}"
+              "raw": "{\n  \"calificacion\": 5\n}"
             },
             "auth": {
               "type": "bearer",
@@ -542,7 +554,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"CAMBIEN\": \"un valor que rompe una validación\"\n}"
+              "raw": "{\n  \"calificacion\": 6\n}"
             },
             "auth": {
               "type": "bearer",
@@ -685,11 +697,11 @@
     },
     {
       "key": "recurso",
-      "value": "CAMBIEN"
+      "value": "resenas"
     },
     {
       "key": "padre",
-      "value": "CAMBIEN"
+      "value": "products"
     },
     {
       "key": "padreId",

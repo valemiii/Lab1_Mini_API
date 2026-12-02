@@ -6,22 +6,26 @@
 
 | Verbo | Ruta | Protegida | Respuestas |
 |---|---|---|---|
-| GET | `/api/<recurso>` | No | 200 · 400 |
-| GET | `/api/<recurso>/:id` | No | 200 · 400 · 404 |
-| POST | `/api/<recurso>` | | 201 · 400 |
-| PATCH | `/api/<recurso>/:id` | | 200 · 400 · 404 |
-| DELETE | `/api/<recurso>/:id` | | |
+| GET | `/api/resenas` | No | 200 · 400 |
+| GET | `/api/resenas/:id` | No | 200 · 400 · 404 |
+| POST | `/api/resenas` | Sí (token) | 201 · 400 · 401 · 403 |
+| PATCH | `/api/resenas/:id` | Sí (token) | 200 · 400 · 401 · 403 · 404 |
+| DELETE | `/api/resenas/:id` | Sí (token) | 204 · 400 · 401 · 403 · 404 |
+
+El middleware de Unidad 1 devuelve 401 si falta el token y 403 si es inválido o expiró. El POST toma el usuario del token, busca su UUID y lo guarda como `usuarioId`.
 
 ## 2. Parámetros de la lista
 
-| Parámetro | Ejemplo | Filtro de MongoDB que arma el servicio |
+| Parámetro | Ejemplo | Aplicación en MongoDB |
 |---|---|---|
-| (igualdad) | `?____=` | `{ ____: valor }` |
-| (rango o texto) | `?____=` | `{ ____: { $gte: ... } }` o `{ ____: { $regex: ..., $options: "i" } }` |
-| `sort` | `?sort=-____` | campos permitidos: ____ |
-| `page`, `limit` | `?page=2&limit=10` | `skip((page-1)*limit).limit(limit)`; máximo de `limit`: ____ |
+| `estado` | `?estado=publicada` | `{ estado: "publicada" }`. Admite `pendiente`, `publicada` y `oculta`. |
+| `minCalificacion`, `maxCalificacion` | `?minCalificacion=3&maxCalificacion=5` | `{ calificacion: { $gte: 3, $lte: 5 } }`. Cada límite se puede enviar por separado. |
+| `sort` | `?sort=-calificacion` | Admite `createdAt` y `calificacion`. El prefijo `-` indica orden descendente. Por defecto se usa `-createdAt`. El servicio desempata por `_id`. |
+| `page`, `limit` | `?page=2&limit=10` | `skip((page - 1) * limit).limit(limit)`. Por defecto se usa página 1 y 10 resultados. El límite máximo es 50. |
 
-Campos que se pueden cambiar con `PATCH` (lista blanca): ____
+La respuesta incluye `data`, `total`, `page`, `limit` y `pages`. El repositorio calcula `total` con `countDocuments` y el mismo filtro de la consulta paginada.
+
+El PATCH solo acepta cambios en `calificacion` y `comentario`. El servicio busca el documento y llama a `save()` para ejecutar las validaciones del esquema y el hook `pre("validate")`.
 
 ## 3. Índice
 
