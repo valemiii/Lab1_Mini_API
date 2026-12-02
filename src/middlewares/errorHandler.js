@@ -11,7 +11,11 @@ const errorHandler = (err, req, res, next) => {
       })),
     });
   }
-  const isMalformedJson = err.type === "entity.parse.failed";
+  // Mongoose: id con formato inválido o tipo incorrecto (ej. /resenas/abc)
+  if (err.name === "CastError") {
+    return res.status(400).json({ error: `Valor inválido para ${err.path}` });
+  }
+  const isMalformedJson =err.type === "entity.parse.failed";
   const prismaCode = err.code;
   const requestedStatus = Number(err.status || err.statusCode);
   // P2002: único repetido · P2003: una FK con Restrict impide borrar · P2025: no existe

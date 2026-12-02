@@ -91,6 +91,7 @@ const resenaSchema = new mongoose.Schema(
   },
   {
     collection: "resenas",
+    timestamps: true, // createdAt y updatedAt (U2 · Parte 2); fechaCreacion del hito 3 se conserva
     toJSON: { virtuals: true },
     toObject: { virtuals: true },
   }
@@ -105,6 +106,10 @@ resenaSchema.pre("validate", function () {
     this.comentario = this.comentario.trim();
   }
 });
+
+// Consulta más frecuente (hito 2): "las reseñas de un producto, las más recientes primero"
+// Primero el campo de igualdad (productoId) y luego el de orden (createdAt descendente).
+resenaSchema.index({ productoId: 1, createdAt: -1 });
 
 module.exports =
   mongoose.models.Resena || mongoose.model("Resena", resenaSchema, "resenas");
