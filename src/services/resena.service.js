@@ -1,13 +1,14 @@
 const HttpError = require("../utils/httpError");
 const repo = require("../repositories/resenas.repository");
 const usersRepository = require("../repositories/users.repository");
-// (Samuel agregará aquí: const padreRepository = require("../repositories/products.repository");)
+const productsRepository = require("../repositories/products.repository");
 
 const ALLOWED_SORT = ["createdAt", "calificacion"];
 const MAX_LIMIT = 50;
 const PATCH_FIELDS = ["calificacion", "comentario"];
 const CREATE_FIELDS = ["productoId", "calificacion", "comentario", "imagenes"];
 const ESTADOS = ["pendiente", "publicada", "oculta"];
+const PRODUCT_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const pick = (body, fields) => {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -67,8 +68,15 @@ const list = async (query) => {
     repo.findPage({ filter, sort, skip: (page - 1) * limit, limit }),
     repo.count(filter),
   ]);
-  // (Samuel agregará aquí la unión con PostgreSQL usando findManyByIds)
-  return { data: docs, total, page, limit, pages: Math.ceil(total / limit) };
+  // Una consulta PostgreSQL para los UUID únicos de la página (evita N+1).
+  const ids = [...new Set(docs.map((doc) => doc.productoId))];
+  const productos = ids.length ? await productsRepository.findManyByIds(ids) : [];
+  const porUuid = new Map(productos.map((producto) => [producto.uuid, producto]));
+  const data = docs.map((doc) => ({
+    ...doc.toObject({ virtuals: true }),
+    producto: porUuid.get(doc.productoId) ?? null,
+  }));
+  return { data, total, page, limit, pages: Math.ceil(total / limit) };
 };
 
 const getById = async (id) => {
@@ -83,13 +91,29 @@ const create = async (body, userId) => {
   if (data.imagenes === null) delete data.imagenes;
   const usuario = await usersRepository.findUuidById(userId);
   if (!usuario) throw new HttpError(401, "El usuario del token no existe");
-  // (Samuel agregará aquí: validar que el padre exista en PostgreSQL → 404)
+  const productoId = data.productoId;
+  if (typeof productoId !== "string" || !PRODUCT_UUID_RE.test(productoId)) {
+    throw new HttpError(400, "productoId debe ser un UUID válido");
+  }
+  const producto = await productsRepository.findById(productoId);
+  if (!producto) throw new HttpError(404, "productoId no existe en PostgreSQL");
   return repo.create({ ...data, usuarioId: usuario.uuid });
 };
 
+const assertOwner = async (doc, user) => {
+  if (user?.role === "ADMIN") return;
+  if (!user || !Number.isInteger(user.id)) {
+    throw new HttpError(401, "El usuario del token no existe");
+  }
+  const usuario = await usersRepository.findUuidById(user.id);
+  if (!usuario) throw new HttpError(401, "El usuario del token no existe");
+  if (doc.usuarioId !== usuario.uuid) {
+    throw new HttpError(403, "Solo el autor o ADMIN puede modificar o borrar este documento");
+  }
+};
 const update = async (id, body, user) => {
   const doc = await getById(id);
-  // (Samuel agregará aquí la regla 403: solo el autor o ADMIN)
+  await assertOwner(doc, user);
   const changes = pick(body, PATCH_FIELDS);
   if (Object.keys(changes).length === 0) {
     throw new HttpError(400, `Solo se puede cambiar: ${PATCH_FIELDS.join(", ")}`);
@@ -99,8 +123,8 @@ const update = async (id, body, user) => {
 };
 
 const remove = async (id, user) => {
-  await getById(id);
-  // (Samuel agregará aquí la regla 403: solo el autor o ADMIN)
+  const doc = await getById(id);
+  await assertOwner(doc, user);
   if (!(await repo.deleteById(id))) throw new HttpError(404, "No existe");
 };
 
