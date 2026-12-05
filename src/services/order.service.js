@@ -1,7 +1,7 @@
 const prisma = require("../db/prisma");
 const HttpError = require("../utils/httpError");
 
-// SERVICIO de pedidos: el recurso limitado es el stock (en citas médicas sería el bloque de tiempo)
+// SERVICIO de pedidos: el recurso limitado es el stock de cada producto
 
 // Cómo se devuelve un pedido: con sus ítems y el nombre del producto (fetch explícito)
 const orderInclude = {
