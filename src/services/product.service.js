@@ -1,6 +1,8 @@
 const { randomUUID } = require("node:crypto");
 const prisma = require("../db/prisma");
 const HttpError = require("../utils/httpError");
+const productsRepository = require("../repositories/products.repository");
+const resenasRepository = require("../repositories/resenas.repository");
 const FIELDS = ["name", "institution", "category", "categoryId", "price", "notes", "sku", "stock"];
 const parsePrice = (value) => typeof value === "string" ? (value.trim() === "" ? Number.NaN : Number(value.trim())) : Number(value);
 const pick = (data) => {
@@ -54,10 +56,16 @@ const update = async (id, data) => {
   if (error) throw new HttpError(400, error);
   return toResponse(await prisma.product.update({ where: { id }, data: await categoryData(data, true) }));
 };
-const remove = async (id) => {
-  const linked = await prisma.orderItem.count({ where: { productId: id } });
-  if (linked > 0) throw new HttpError(409, "No se puede eliminar: el producto tiene pedidos relacionados");
-  await prisma.product.delete({ where: { id } });
+// Borrado coherente (U2 · hito 6): primero PostgreSQL y DESPUÉS las reseñas de MongoDB
+const remove = async (idParam) => {
+  const id = Number(idParam);
+  if (!Number.isInteger(id) || id < 1) throw new HttpError(400, "id inválido");
+  const producto = await productsRepository.findByIntId(id);
+  if (!producto) throw new HttpError(404, "Producto no encontrado");      // 1) validar
+
+  await productsRepository.deleteById(producto.uuid);  // 2) PRIMERO PostgreSQL: es la base que puede RECHAZAR
+                                                       //    (pedidos con FK Restrict → Prisma P2003 → 409 y NO se toca MongoDB)
+  await resenasRepository.deleteManyByPadre(producto.uuid); // 3) DESPUÉS MongoDB: sin reseñas huérfanas
 };
 const createMany = async (items) => prisma.$transaction(async (tx) => {
   const created = [];

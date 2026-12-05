@@ -128,4 +128,32 @@ const remove = async (id, user) => {
   if (!(await repo.deleteById(id))) throw new HttpError(404, "No existe");
 };
 
-module.exports = { list, getById, create, update, remove };
+// Producto (PostgreSQL) + resumen aggregate (MongoDB) + reseñas (MongoDB) = 3 consultas fijas
+// :id es el uuid del producto (products.uuid), el mismo valor que guardan las reseñas en productoId
+const listByPadre = async (padreIdParam, query) => {
+  const productoId = padreIdParam;
+  if (typeof productoId !== "string" || !PRODUCT_UUID_RE.test(productoId)) {
+    throw new HttpError(400, "id inválido: debe ser el UUID del producto");
+  }
+
+  const producto = await productsRepository.findById(productoId);       // 1) PostgreSQL
+  if (!producto) throw new HttpError(404, "Producto no existe");
+
+  const limit = query.limit === undefined ? 10 : queryNumber(query.limit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) throw new HttpError(400, "limit inválido");
+
+  const [stats, docs] = await Promise.all([
+    repo.statsByPadre(productoId),                                       // 2) aggregate
+    repo.findByPadre(productoId, limit),                                 // 3) find (usa el índice)
+  ]);
+  const resumen = stats[0]
+    ? {
+        total: stats[0].total,
+        promedio: stats[0].promedio === null ? null : Math.round(stats[0].promedio * 100) / 100,
+      }
+    : { total: 0, promedio: null };
+
+  return { producto: { ...producto, price: String(producto.price) }, resumen, data: docs };
+};
+
+module.exports = { list, getById, create, update, remove, listByPadre };

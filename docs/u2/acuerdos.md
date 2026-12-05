@@ -27,7 +27,7 @@
 - **Errores:** ya existían de la Unidad 1 → `src/utils/httpError.js` (`throw new HttpError(404, "...")`) y `src/middlewares/errorHandler.js` (montado al final de `src/app.js`). Se agregó solo `CastError` → 400.
 - **Repositorios:**
   - MongoDB: `src/repositories/resenas.repository.js` → `isValidId, findPage, count, findById, create, save, deleteById, findByPadre, statsByPadre, deleteManyByPadre`.
-  - PostgreSQL: `src/repositories/products.repository.js` → `findById, findManyByIds, deleteById`.
+  - PostgreSQL: `src/repositories/products.repository.js` → `findById, findManyByIds, deleteById` (y `findByIntId(id)` para `DELETE /api/products/:id`, que usa el id entero de la Unidad 1).
 - **Ids:** como `productoId` es UUID, los repositorios trabajan con **UUID** y no con el `id` entero:
   - `findById(uuid)`, `findManyByIds(uuids)` y `deleteById(uuid)` del repositorio de productos buscan por `products.uuid`.
   - `findByPadre(productoId)` / `statsByPadre(productoId)` / `deleteManyByPadre(productoId)` reciben el UUID del producto (String).

@@ -41,4 +41,13 @@ const remove = async (req, res, next) => {
   }
 };
 
-module.exports = { list, getById, create, update, remove };
+// GET /api/products/:id/resenas → producto + resumen + reseñas
+const listByPadre = async (req, res, next) => {
+  try {
+    res.json(await service.listByPadre(req.params.id, req.query));
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = { list, getById, create, update, remove, listByPadre };

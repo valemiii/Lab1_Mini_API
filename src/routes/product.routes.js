@@ -1,5 +1,6 @@
 const { Router } = require("express");
 const productController = require("../controllers/product.controller");
+const resenasController = require("../controllers/resena.controller");
 const { authenticateToken, requireRole } = require("../middlewares/auth");
 
 // Leer el catálogo es público; modificarlo, solo ADMIN
@@ -10,6 +11,7 @@ router.get("/", productController.list);
 router.get("/search", productController.search);
 router.put("/:id/categories", onlyAdmin, productController.setCategories);
 router.get("/:id", productController.getById);
+router.get("/:id/resenas", resenasController.listByPadre); // U2 hito 6: :id = uuid del producto (público)
 router.post("/", onlyAdmin, productController.create);
 router.post("/lote", onlyAdmin, productController.createMany);
 router.put("/:id", onlyAdmin, productController.update);

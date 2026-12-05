@@ -46,6 +46,63 @@
               "raw": "{\n  \"email\": \"admin@apdaf.com\",\n  \"password\": \"Admin123*\"\n}"
             }
           }
+        },
+        {
+          "name": "01b · Crear padre (ADMIN) → guarda padreId",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{padre}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{padre}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman {{$timestamp}}\",\n  \"price\": 12.5,\n  \"institution\": \"APDAF\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 padre creado\", () => pm.response.to.have.status(201));",
+                  "const p = pm.response.json();",
+                  "pm.test(\"el producto trae uuid\", () => pm.expect(p.uuid).to.match(/^[0-9a-f-]{36}$/i));",
+                  "// productoId de las reseñas = products.uuid; DELETE /api/products/:id usa el id entero",
+                  "pm.collectionVariables.set(\"padreId\", p.uuid);",
+                  "pm.collectionVariables.set(\"padreNumId\", p.id);"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -122,7 +179,12 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"CAMBIEN_padreId\": 999999\n}"
+              "raw": "{\n  \"productoId\": \"11111111-1111-4111-8111-111111111111\",\n  \"calificacion\": 4,\n  \"comentario\": \"Producto que no existe en PostgreSQL.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "auth": {
               "type": "bearer",
@@ -140,25 +202,19 @@
           "name": "04 · POST válido → 201 (guarda id)",
           "event": [
             {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const response = await pm.sendRequest(pm.variables.get(\"baseUrl\") + \"/api/products\");",
-                  "const product = response.json().find(item => item.uuid);",
-                  "if (!product) throw new Error(\"Se necesita un producto de prueba con UUID\");",
-                  "pm.variables.set(\"productoIdHito4\", product.uuid);"
-                ]
-              }
-            },
-            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"201\", () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set(\"id\", pm.response.json()._id);",
-                  "// Agreguen: el usuario es el del token aunque el body envíe otro"
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set(\"id\", b._id);",
+                  "pm.collectionVariables.set(\"usuarioId\", b.usuarioId);",
+                  "pm.test(\"el usuario sale del token, no del body\", () => {",
+                  "  pm.expect(b.usuarioId).to.not.eql(\"9999\");",
+                  "  pm.expect(b.usuarioId).to.match(/^[0-9a-f-]{36}$/i);",
+                  "});",
+                  "pm.test(\"guarda el padre creado\", () => pm.expect(b.productoId).to.eql(pm.collectionVariables.get(\"padreId\")));"
                 ]
               }
             }
@@ -183,7 +239,12 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"productoId\": \"{{productoIdHito4}}\",\n  \"calificacion\": 4,\n  \"comentario\": \"Buena calidad del uniforme escolar.\",\n  \"userId\": 9999\n}"
+              "raw": "{\n  \"productoId\": \"{{padreId}}\",\n  \"calificacion\": 4,\n  \"comentario\": \"Buena calidad del uniforme escolar.\",\n  \"usuarioId\": \"9999\",\n  \"userId\": 9999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "auth": {
               "type": "bearer",
@@ -196,6 +257,60 @@
               ]
             }
           }
+        },
+        {
+          "name": "04b · POST otro documento → guarda id2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productoId\": \"{{padreId}}\",\n  \"calificacion\": 3,\n  \"comentario\": \"Segunda reseña de prueba de Postman.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"id2\", pm.response.json()._id);",
+                  "pm.test(\"mismo usuario del token\", () => pm.expect(pm.response.json().usuarioId).to.eql(pm.collectionVariables.get(\"usuarioId\")));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -256,7 +371,12 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
-                  "// Agreguen: todos cumplen el filtro y vienen en orden"
+                  "const b = pm.response.json();",
+                  "pm.test(\"todos cumplen el filtro\", () => b.data.forEach((d) => pm.expect(d.estado).to.eql(\"publicada\")));",
+                  "pm.test(\"vienen ordenados desc\", () => {",
+                  "  for (let i = 1; i < b.data.length; i++)",
+                  "    pm.expect(b.data[i - 1].createdAt >= b.data[i].createdAt).to.be.true;",
+                  "});"
                 ]
               }
             }
@@ -480,7 +600,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
-                  "// Agreguen: un campo fuera de la lista blanca no cambió"
+                  "pm.test(\"cambió el campo permitido\", () => pm.expect(pm.response.json().calificacion).to.eql(5));",
+                  "pm.test(\"campo fuera de la lista blanca no cambió\", () =>",
+                  "  pm.expect(pm.response.json().usuarioId).to.eql(pm.collectionVariables.get(\"usuarioId\")));"
                 ]
               }
             }
@@ -506,7 +628,12 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"calificacion\": 5\n}"
+              "raw": "{\n  \"calificacion\": 5,\n  \"usuarioId\": \"9999\",\n  \"userId\": 9999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "auth": {
               "type": "bearer",
@@ -582,7 +709,11 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
-                  "// Agreguen: trae el dato de PostgreSQL, el resumen del aggregate y los documentos"
+                  "const b = pm.response.json();",
+                  "pm.test(\"trae el dato de PostgreSQL\", () => pm.expect(b.producto.uuid).to.eql(pm.collectionVariables.get(\"padreId\")));",
+                  "pm.test(\"trae el resumen del aggregate\", () => pm.expect(b.resumen.total).to.eql(2));",
+                  "pm.test(\"promedio de calificacion (5 y 3)\", () => pm.expect(b.resumen.promedio).to.eql(4));",
+                  "pm.test(\"trae los documentos de MongoDB\", () => pm.expect(b.data).to.be.an(\"array\").with.lengthOf(2));"
                 ]
               }
             }
@@ -686,6 +817,119 @@
               ]
             }
           }
+        },
+        {
+          "name": "17 · Borrar padre (ADMIN) → 204",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{padre}}/{{padreNumId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{padre}}",
+                "{{padreNumId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18 · Documento del padre borrado ya no existe → 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{recurso}}/{{id2}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{recurso}}",
+                "{{id2}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 (no quedó huérfano)\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 · Padre borrado → 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{padre}}/{{padreId}}/{{recurso}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "{{padre}}",
+                "{{padreId}}",
+                "{{recurso}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
@@ -704,15 +948,27 @@
       "value": "products"
     },
     {
-      "key": "padreId",
-      "value": "1"
-    },
-    {
       "key": "token",
       "value": ""
     },
     {
       "key": "id",
+      "value": ""
+    },
+    {
+      "key": "padreId",
+      "value": ""
+    },
+    {
+      "key": "padreNumId",
+      "value": ""
+    },
+    {
+      "key": "usuarioId",
+      "value": ""
+    },
+    {
+      "key": "id2",
       "value": ""
     }
   ]
