@@ -131,6 +131,7 @@ Esta sección describe las cuatro tarjetas integradas y la distribución del equ
 | B | Categorías y búsqueda | Samuel Dávalos |
 | C | Historial de estados | Brithany López |
 | D | Mi cuenta e indicadores | Daniel Palacios |
+| D · Turno 2 | Favoritos | Samuel Dávalos |
 
 ### Modelo Favorite (común)
 
@@ -142,6 +143,16 @@ Esta sección describe las cuatro tarjetas integradas y la distribución del equ
 | `createdAt` | Date | `Date.now` por defecto |
 
 Índices: `{ userId: 1, productId: 1 }` único y `{ userId: 1, createdAt: -1 }`.
+
+### Taller U2 · Turno 2 · Tarjeta D · Favoritos · Samuel Dávalos
+
+| Método | Ruta | Acceso | Body / query | Respuestas |
+|---|---|---|---|---|
+| POST | `/api/favorites` | Autenticado | `{ productId: entero, note? }` | 201 favorito con `product` · 400 productId inválido · 401 · 404 producto · 409 duplicado |
+| GET | `/api/favorites?page&limit` | Autenticado | — | 200 `{ data, total, page, limit, pages }` con `product` por favorito · 400 paginación inválida · 401 |
+| DELETE | `/api/favorites/:productId` | Autenticado | — | 204 · 400 productId inválido · 401 · 404 no existe |
+
+El `userId` siempre sale del JWT. PostgreSQL valida el producto antes de crear el documento en MongoDB; la lista resuelve todos los productos de la página con una consulta `id in (...)`. El índice único de MongoDB convierte favoritos repetidos en 409. La colección `postman/Taller_D_Samuel.postman_collection.json` crea un producto temporal y cubre el flujo solicitado.
 
 ### Taller · Tarjeta A · Reseñas · Valeria Guaiguacundo
 
