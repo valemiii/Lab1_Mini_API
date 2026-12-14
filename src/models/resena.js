@@ -4,6 +4,13 @@ const validator = require("validator");
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ESTADOS_RESENA = ["pendiente", "publicada", "oculta"];
 
+const replySchema = new mongoose.Schema({
+  userId: { type: Number, required: true },
+  author: { type: String, required: true },
+  text: { type: String, required: true, trim: true, minlength: 3, maxlength: 300 },
+  createdAt: { type: Date, default: Date.now },
+});
+
 const respuestaEmpresaSchema = new mongoose.Schema(
   {
     mensaje: {
@@ -80,6 +87,8 @@ const resenaSchema = new mongoose.Schema(
       type: respuestaEmpresaSchema,
       default: undefined,
     },
+    replies: { type: [replySchema], default: [] },
+    helpfulBy: { type: [Number], default: [] },
     estado: {
       type: String,
       enum: {
@@ -99,6 +108,10 @@ const resenaSchema = new mongoose.Schema(
 
 resenaSchema.virtual("estrellas").get(function () {
   return "★".repeat(this.calificacion || 0);
+});
+
+resenaSchema.virtual("helpfulCount").get(function () {
+  return this.helpfulBy.length;
 });
 
 resenaSchema.pre("validate", function () {

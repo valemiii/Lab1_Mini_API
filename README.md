@@ -118,6 +118,7 @@ Esta tabla resume la distribución acordada para revisar y sustentar el laborato
 
 - **Herramientas:** GitHub Copilot, ChatGPT y Claude.
 - **Para qué:** consultar la sintaxis de relaciones y `$transaction` de Prisma, entender errores de migración (enums duplicados en el despliegue), revisar la entrega contra la rúbrica y alinear `schema.prisma` con las migraciones ya aplicadas en Render, redactar este README y `MODELO_ER.md`.
+- **Taller U2 · Tarjeta A:** GitHub Copilot se utilizó para revisar la estructura existente, implementar el esquema y los endpoints de respuestas y útil, y preparar la colección Postman. Los cambios se verifican con las pruebas del proyecto y la colección.
 - **Verificación documentada:** `evidencias/taller-local-run.txt` registra la colección integrada en local (77 solicitudes, 127 aserciones y 0 fallos). `evidencias/render-run.txt` registra la colección de Lab 3 contra Render (24 solicitudes, 39 aserciones y 0 fallos). La colección integrada del Taller no tiene un reporte de ejecución en Render en esta carpeta. También se revisaron las FK en el SQL de `prisma/migrations/`.
 
 ## Taller U2
@@ -152,6 +153,17 @@ Esta sección describe las cuatro tarjetas integradas y la distribución del equ
 
 **Modelo:** `Review` (1:N con `User` y con `Product`), `rating` `@db.SmallInt`, `comment` `@db.VarChar(300)`, `tags` (arreglo vacío por defecto) y `channel` (`WEB` o `MOBILE`, por defecto `WEB`). `@@unique([userId, productId])` impide que un usuario reseñe un producto más de una vez (el `P2002` se traduce a 409). `onDelete: Cascade` en ambos lados porque una reseña no tiene sentido sin su autor ni sin el producto. El promedio se calcula con `aggregate({ _avg: { rating } })` y la lista, el conteo y el promedio se leen en un `$transaction` de lecturas.
 **Código:** `src/routes/review.routes.js` · `src/controllers/review.controller.js` · `src/services/review.service.js`.
+
+### Taller · Tarjeta A · Respuestas y útil · Bri
+
+| Método | Ruta | Acceso | Respuesta |
+|---|---|---|---|
+| POST | `/api/reviews/:id/replies` | Autenticado | 201 respuesta embebida · 400 texto inválido · 401 sin token · 404 reseña |
+| DELETE | `/api/reviews/:id/replies/:replyId` | Autor de la respuesta o ADMIN | 204 · 403 ajena · 404 |
+| PUT | `/api/reviews/:id/helpful` | Autenticado, excepto autor de la reseña | 200 `{ reviewId, helpfulCount, markedByMe }` · 403 · 404 |
+| DELETE | `/api/reviews/:id/helpful` | Autenticado | 200 `{ reviewId, helpfulCount, markedByMe }` · 404 |
+
+Estas cuatro rutas operan sobre documentos de MongoDB en `resenas` (ObjectId); el CRUD de reseñas de PostgreSQL mantiene su contrato existente. Las respuestas se embeben en cada reseña; el autor se consulta en PostgreSQL y el `userId` sale del JWT. El repositorio usa `$push` con `runValidators`, `$pull` y `$addToSet`, evitando sobrescribir arreglos leídos previamente. La colección `postman/Taller_A_Bri.postman_collection.json` contiene los 11 casos solicitados y prepara los tokens e ID desde los seeds.
 
 ### Taller · Tarjeta B · Categorías y búsqueda · Samuel Dávalos
 
