@@ -1,0 +1,383 @@
+{
+  "info": {
+    "_postman_id": "c1b19d32-5799-4ad0-90b3-ecb2a1ed8f7e",
+    "name": "Taller U2 · Tarjeta A · Bri",
+    "description": "Requiere la API activa, las cuentas demo sembradas en PostgreSQL y al menos una reseña en MongoDB (npm run db:seed y npm run seed:u2). El script de carpeta inicia sesión con ADMIN y Ana y toma una reseña del seed.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Taller · A · Bri",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "if (pm.info.requestName !== '01 POST reply OK') return;",
+              "const baseUrl = pm.collectionVariables.get('baseUrl');",
+              "const login = (email, password, callback) => pm.sendRequest({",
+              "  url: `${baseUrl}/api/auth/login`,",
+              "  method: 'POST',",
+              "  header: { 'Content-Type': 'application/json' },",
+              "  body: { mode: 'raw', raw: JSON.stringify({ email, password }) }",
+              "}, callback);",
+              "login('admin@apdaf.com', 'Admin123*', (adminError, adminResponse) => {",
+              "  if (adminError || adminResponse.code !== 200) throw new Error('No se pudo iniciar sesión como ADMIN para preparar la colección.');",
+              "  pm.collectionVariables.set('adminToken', adminResponse.json().token);",
+              "  login('ana@correo.com', 'Ana12345*', (anaError, anaResponse) => {",
+              "    if (anaError || anaResponse.code !== 200) throw new Error('No se pudo iniciar sesión como Ana para preparar la colección.');",
+              "    pm.collectionVariables.set('anaToken', anaResponse.json().token);",
+              "    pm.sendRequest({ url: `${baseUrl}/api/resenas?limit=1`, method: 'GET' }, (reviewsError, reviewsResponse) => {",
+              "      if (reviewsError || reviewsResponse.code !== 200) throw new Error('No se pudieron consultar las reseñas del seed.');",
+              "      const reviews = reviewsResponse.json().data;",
+              "      if (!Array.isArray(reviews) || reviews.length === 0) throw new Error('No hay reseñas en MongoDB; ejecuta npm run seed:u2.');",
+              "      pm.collectionVariables.set('reviewId', reviews[0]._id);",
+              "    });",
+              "  });",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "01 POST reply OK",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Respuesta de prueba para Taller U2.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/reviews/{{reviewId}}/replies"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POST reply responde 201', () => pm.response.to.have.status(201));",
+                  "const reply = pm.response.json();",
+                  "pm.test('La respuesta incluye _id y text', () => { pm.expect(reply._id).to.be.a('string'); pm.expect(reply.text).to.eql('Respuesta de prueba para Taller U2.'); });",
+                  "pm.collectionVariables.set('replyId', reply._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 POST reply text corto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"ab\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/reviews/{{reviewId}}/replies"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POST text corto responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test('El cuerpo informa el error', () => pm.expect(pm.response.json().error).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 POST reply sin token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Respuesta sin autenticación.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/reviews/{{reviewId}}/replies"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POST sin token responde 401', () => pm.response.to.have.status(401));",
+                  "pm.test('El cuerpo informa el error', () => pm.expect(pm.response.json().error).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 POST reply en reseña inexistente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"La reseña indicada no existe.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/reviews/000000000000000000000000/replies"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POST en reseña inexistente responde 404', () => pm.response.to.have.status(404));",
+                  "pm.test('El cuerpo informa el error', () => pm.expect(pm.response.json().error).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 PUT helpful",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{anaToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reviews/{{reviewId}}/helpful"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PUT helpful responde 200', () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();",
+                  "pm.test('Incluye reviewId, helpfulCount y markedByMe', () => { pm.expect(result.reviewId).to.eql(pm.collectionVariables.get('reviewId')); pm.expect(result.helpfulCount).to.be.a('number'); pm.expect(result.markedByMe).to.eql(true); });",
+                  "pm.collectionVariables.set('helpfulCountAfterFirst', String(result.helpfulCount));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 PUT helpful repetido no duplica",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{anaToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reviews/{{reviewId}}/helpful"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PUT helpful repetido responde 200', () => pm.response.to.have.status(200));",
+                  "const result = pm.response.json();",
+                  "pm.test('El conteo no aumenta y sigo marcado', () => { pm.expect(result.helpfulCount).to.eql(Number(pm.collectionVariables.get('helpfulCountAfterFirst'))); pm.expect(result.markedByMe).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 PUT helpful en reseña propia",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reviews/{{reviewId}}/helpful"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PUT helpful en reseña propia responde 403', () => pm.response.to.have.status(403));",
+                  "pm.test('El cuerpo informa el error', () => pm.expect(pm.response.json().error).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 DELETE helpful",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{anaToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reviews/{{reviewId}}/helpful"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('DELETE helpful responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('markedByMe es false', () => pm.expect(pm.response.json().markedByMe).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 DELETE reply de otro usuario",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{anaToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reviews/{{reviewId}}/replies/{{replyId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('DELETE reply ajena responde 403', () => pm.response.to.have.status(403));",
+                  "pm.test('El cuerpo informa el error', () => pm.expect(pm.response.json().error).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 DELETE reply propio",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reviews/{{reviewId}}/replies/{{replyId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('DELETE reply propio responde 204', () => pm.response.to.have.status(204));",
+                  "pm.test('La respuesta 204 no contiene cuerpo', () => pm.expect(pm.response.text()).to.eql(''));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 DELETE reply inexistente",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reviews/{{reviewId}}/replies/ffffffffffffffffffffffff"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('DELETE reply inexistente responde 404', () => pm.response.to.have.status(404));",
+                  "pm.test('El cuerpo informa el error', () => pm.expect(pm.response.json().error).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
