@@ -28,6 +28,11 @@ enum OrderStatus {
   CANCELLED
 }
 
+enum ReviewChannel {
+  WEB
+  MOBILE
+}
+
 // Usuario que se autentica con JWT
 model User {
   id        Int       @id @default(autoincrement())
@@ -116,6 +121,8 @@ model Review {
   id Int @id @default(autoincrement())
   rating Int @db.SmallInt
   comment String? @db.VarChar(300)
+  tags String[] @default([])
+  channel ReviewChannel @default(WEB)
   createdAt DateTime @default(now()) @map("created_at")
   userId Int @map("user_id")
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

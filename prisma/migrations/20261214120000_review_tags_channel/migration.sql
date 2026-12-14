@@ -1,0 +1,5 @@
+CREATE TYPE "ReviewChannel" AS ENUM ('WEB', 'MOBILE');
+
+ALTER TABLE "reviews"
+ADD COLUMN "tags" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+ADD COLUMN "channel" "ReviewChannel" NOT NULL DEFAULT 'WEB';

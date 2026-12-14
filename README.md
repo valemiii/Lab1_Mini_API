@@ -114,13 +114,13 @@ Esta tabla resume la distribución acordada para revisar y sustentar el laborato
 | Daniel Palacios | Pedidos con transacción: `src/services/order.service.js` (stock con `updateMany` condicional, 409/ROLLBACK, cancelación), `order.routes.js`, `order.controller.js`. |
 | Brithany López | Módulo admin (`admin.service.js`: filtros, paginación, `groupBy`), `errorHandler.js`, colección y entorno de Postman, evidencias. |
 
-### Declaración de uso de IA
+### Uso de IA
 
 - **Herramientas:** GitHub Copilot, ChatGPT y Claude.
 - **Para qué:** consultar la sintaxis de relaciones y `$transaction` de Prisma, entender errores de migración (enums duplicados en el despliegue), revisar la entrega contra la rúbrica y alinear `schema.prisma` con las migraciones ya aplicadas en Render, redactar este README y `MODELO_ER.md`.
 - **Verificación documentada:** `evidencias/taller-local-run.txt` registra la colección integrada en local (77 solicitudes, 127 aserciones y 0 fallos). `evidencias/render-run.txt` registra la colección de Lab 3 contra Render (24 solicitudes, 39 aserciones y 0 fallos). La colección integrada del Taller no tiene un reporte de ejecución en Render en esta carpeta. También se revisaron las FK en el SQL de `prisma/migrations/`.
 
-## Taller · Nuevas funcionalidades
+## Taller U2
 
 Esta sección describe las cuatro tarjetas integradas y la distribución del equipo para revisarlas y sustentarlas. Render redespliega automáticamente al actualizar `main`.
 
@@ -131,6 +131,17 @@ Esta sección describe las cuatro tarjetas integradas y la distribución del equ
 | C | Historial de estados | Brithany López |
 | D | Mi cuenta e indicadores | Daniel Palacios |
 
+### Modelo Favorite (común)
+
+| Campo | Tipo | Restricciones |
+|---|---|---|
+| `userId` | Number | Obligatorio |
+| `productId` | Number | Obligatorio, mínimo 1 |
+| `note` | String | Opcional, trim, máximo 100 caracteres |
+| `createdAt` | Date | `Date.now` por defecto |
+
+Índices: `{ userId: 1, productId: 1 }` único y `{ userId: 1, createdAt: -1 }`.
+
 ### Taller · Tarjeta A · Reseñas · Valeria Guaiguacundo
 
 | Método | Ruta | Rol | Body | Respuestas |
@@ -139,7 +150,7 @@ Esta sección describe las cuatro tarjetas integradas y la distribución del equ
 | GET | /api/products/:id/reviews | Público | — (query: `page`, `limit`) | 200 `{ productId, average, total, page, limit, pages, data }` · 404 producto |
 | DELETE | /api/reviews/:id | Autor o ADMIN | — | 204 · 401 · 403 no es el autor · 404 |
 
-**Modelo:** `Review` (1:N con `User` y con `Product`), `rating` `@db.SmallInt`, `comment` `@db.VarChar(300)`, `@@unique([userId, productId])` para que un usuario reseñe un producto una sola vez (el `P2002` se traduce a 409). `onDelete: Cascade` en ambos lados porque una reseña no tiene sentido sin su autor ni sin el producto. El promedio se calcula con `aggregate({ _avg: { rating } })` y la lista, el conteo y el promedio se leen en un `$transaction` de lecturas.
+**Modelo:** `Review` (1:N con `User` y con `Product`), `rating` `@db.SmallInt`, `comment` `@db.VarChar(300)`, `tags` (arreglo vacío por defecto) y `channel` (`WEB` o `MOBILE`, por defecto `WEB`). `@@unique([userId, productId])` impide que un usuario reseñe un producto más de una vez (el `P2002` se traduce a 409). `onDelete: Cascade` en ambos lados porque una reseña no tiene sentido sin su autor ni sin el producto. El promedio se calcula con `aggregate({ _avg: { rating } })` y la lista, el conteo y el promedio se leen en un `$transaction` de lecturas.
 **Código:** `src/routes/review.routes.js` · `src/controllers/review.controller.js` · `src/services/review.service.js`.
 
 ### Taller · Tarjeta B · Categorías y búsqueda · Samuel Dávalos
