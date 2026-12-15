@@ -1,0 +1,214 @@
+{
+  "info": {
+    "_postman_id": "9f2c0b9a-1dd5-4b05-9bbd-2b9e3e3db4b7",
+    "name": "Taller · B · Daniel",
+    "description": "Pruebas de resumen de reseñas con $facet y estadísticas mensuales. Crea su propio producto y dos reseñas antes de ejecutar los casos.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.collectionVariables.get('runId')) {",
+          "  const runId = String(Date.now());",
+          "  pm.collectionVariables.set('runId', runId);",
+          "  pm.collectionVariables.set('userAEmail', `daniel.stats.a.${runId}@example.com`);",
+          "  pm.collectionVariables.set('userBEmail', `daniel.stats.b.${runId}@example.com`);",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "adminToken", "value": "" },
+    { "key": "productId", "value": "" },
+    { "key": "productUuid", "value": "" },
+    { "key": "userAToken", "value": "" },
+    { "key": "userBToken", "value": "" },
+    { "key": "userAPassword", "value": "DanielStatsA123!" },
+    { "key": "userBPassword", "value": "DanielStatsB123!" }
+  ],
+  "item": [
+    {
+      "name": "Preparación · producto y reseñas propias",
+      "item": [
+        {
+          "name": "00 Login ADMIN",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@apdaf.com\",\n  \"password\": \"Admin123*\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Login ADMIN responde 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json();",
+            "pm.expect(body.token).to.be.a('string').and.not.empty;",
+            "pm.collectionVariables.set('adminToken', body.token);"
+          ] } }]
+        },
+        {
+          "name": "01 Crear producto propio",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Producto estadísticas {{runId}}\",\n  \"price\": 19.99,\n  \"stock\": 20,\n  \"sku\": \"STATS-{{runId}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/products"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Producto creado', () => pm.response.to.have.status(201));",
+            "const body = pm.response.json();",
+            "pm.expect(body.id).to.be.a('number');",
+            "pm.expect(body.uuid).to.be.a('string').and.not.empty;",
+            "pm.collectionVariables.set('productId', body.id);",
+            "pm.collectionVariables.set('productUuid', body.uuid);"
+          ] } }]
+        },
+        {
+          "name": "02 Registrar usuario A",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{userAEmail}}\",\n  \"password\": \"{{userAPassword}}\",\n  \"name\": \"Daniel Stats A\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/auth/register"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Usuario A registrado', () => pm.response.to.have.status(201));"
+          ] } }]
+        },
+        {
+          "name": "03 Login usuario A",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{userAEmail}}\",\n  \"password\": \"{{userAPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Login A responde 200', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('userAToken', pm.response.json().token);"
+          ] } }]
+        },
+        {
+          "name": "04 Crear reseña 5 estrellas",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{userAToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"productoId\": \"{{productUuid}}\",\n  \"calificacion\": 5,\n  \"comentario\": \"La calidad y el acabado del producto cumplen lo esperado.\",\n  \"tags\": [\"calidad\", \"acabado\"],\n  \"channel\": \"WEB\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/resenas"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Reseña A creada', () => pm.response.to.have.status(201));"
+          ] } }]
+        },
+        {
+          "name": "05 Registrar usuario B",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{userBEmail}}\",\n  \"password\": \"{{userBPassword}}\",\n  \"name\": \"Daniel Stats B\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/auth/register"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Usuario B registrado', () => pm.response.to.have.status(201));"
+          ] } }]
+        },
+        {
+          "name": "06 Login usuario B",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{userBEmail}}\",\n  \"password\": \"{{userBPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Login B responde 200', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('userBToken', pm.response.json().token);"
+          ] } }]
+        },
+        {
+          "name": "07 Crear reseña 4 estrellas",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{userBToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"productoId\": \"{{productUuid}}\",\n  \"calificacion\": 4,\n  \"comentario\": \"El producto llegó completo y funciona muy bien.\",\n  \"tags\": [\"calidad\", \"entrega\"],\n  \"channel\": \"MOBILE\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/resenas"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Reseña B creada', () => pm.response.to.have.status(201));"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "Estadísticas solicitadas",
+      "item": [
+        {
+          "name": "1. Summary OK · distribution de 5 estrellas",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/products/{{productId}}/reviews/summary?from=2020-01-01&to=2099-12-31" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Summary responde 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json();",
+            "pm.test('Incluye producto y resumen', () => { pm.expect(body.product.id).to.eql(Number(pm.collectionVariables.get('productId'))); pm.expect(body.total).to.be.at.least(2); });",
+            "pm.test('distribution contiene las 5 estrellas', () => { pm.expect(body.distribution).to.be.an('array').with.length(5); pm.expect(body.distribution.map(x => x.rating)).to.eql([1, 2, 3, 4, 5]); });"
+          ] } }]
+        },
+        {
+          "name": "2. Summary · from mayor que to",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/products/{{productId}}/reviews/summary?from=2026-12-31&to=2026-01-01" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('from > to responde 400', () => pm.response.to.have.status(400));"
+          ] } }]
+        },
+        {
+          "name": "3. Summary · from inválido",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/products/{{productId}}/reviews/summary?from=abc" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('from inválido responde 400', () => pm.response.to.have.status(400));"
+          ] } }]
+        },
+        {
+          "name": "4. Summary · producto inexistente",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/products/999999999/reviews/summary" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Producto inexistente responde 404', () => pm.response.to.have.status(404));"
+          ] } }]
+        },
+        {
+          "name": "5. Monthly OK",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/reviews/stats/monthly?year=2026&productId={{productId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Monthly responde 200', () => pm.response.to.have.status(200));",
+            "pm.test('months es un arreglo', () => pm.expect(pm.response.json().months).to.be.an('array'));"
+          ] } }]
+        },
+        {
+          "name": "6. Monthly · year fuera de rango",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/reviews/stats/monthly?year=1999&productId={{productId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('year=1999 responde 400', () => pm.response.to.have.status(400));"
+          ] } }]
+        },
+        {
+          "name": "7. Monthly · productId inválido",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/reviews/stats/monthly?year=2026&productId=abc" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('productId=abc responde 400', () => pm.response.to.have.status(400));"
+          ] } }]
+        }
+      ]
+    }
+  ]
+}

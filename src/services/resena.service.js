@@ -7,7 +7,7 @@ const productRepository = require("../repositories/product.repository");
 const ALLOWED_SORT = ["createdAt", "calificacion"];
 const MAX_LIMIT = 50;
 const PATCH_FIELDS = ["calificacion", "comentario"];
-const CREATE_FIELDS = ["productoId", "calificacion", "comentario", "imagenes"];
+const CREATE_FIELDS = ["productoId", "calificacion", "comentario", "imagenes", "tags", "channel"];
 const ESTADOS = ["pendiente", "publicada", "oculta"];
 const PRODUCT_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 

@@ -221,3 +221,24 @@ Estas cuatro rutas operan sobre documentos de MongoDB en `resenas` (ObjectId); e
 `postman/G1_Taller.postman_collection.json` contiene las carpetas del **Lab 3** y las cuatro del **Taller** (75 peticiones, cada una con `pm.test` sobre el código y al menos un campo). La colección es autosuficiente: registra un usuario, inicia sesión como ADMIN del seed, guarda `token`, `adminToken`, `reviewId`, `categoryId`, `orderId2` con `pm.collectionVariables.set` y crea un segundo usuario para los casos 403. Ejecutar con **Run collection** en orden, con `baseUrl` local o el entorno `postman/G1_Lab3_Render.postman_environment.json`.
 
 Resultado en local (`evidencias/taller-local-run.txt`): 77 requests, 127 aserciones, 0 fallos.
+
+### Taller U2 · Turno 4 · Tarjeta B · Estadísticas · Daniel Palacios
+
+La tarjeta agrega estadísticas de las reseñas de un producto con un solo pipeline
+MongoDB y `$facet`: resumen general, distribución por calificación, canales y
+las tres etiquetas más frecuentes. También expone el resumen mensual por año.
+
+| Método | Ruta | Respuestas |
+|---|---|---|
+| GET | `/api/products/:id/reviews/summary?from&to` | 200 con `product`, `total`, `average`, `lastReviewAt`, `distribution` (las 5 estrellas), `byChannel` y `topTags`; 400 por fechas inválidas o invertidas; 404 si el producto no existe |
+| GET | `/api/reviews/stats/monthly?year&productId` | 200 con `year` y `months`; 400 por año fuera de 2000–2100 o `productId` inválido |
+
+El id numérico se valida y consulta en PostgreSQL mediante `product.repository`; la
+agregación se ejecuta en MongoDB usando el UUID del producto. La ruta mensual se
+declara antes de `/reviews/:id` para que `stats/monthly` no se interprete como un
+identificador. La colección autosuficiente está en
+`postman/Taller_B_Daniel.postman_collection.json`.
+
+**Uso de IA · Tarjeta B:** se utilizó ChatGPT para revisar el contrato del taller,
+proponer la estructura del pipeline `$facet` y revisar las pruebas de validación;
+la implementación fue adaptada y verificada contra las convenciones actuales del repo.
