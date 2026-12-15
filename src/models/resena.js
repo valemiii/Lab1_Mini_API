@@ -97,6 +97,20 @@ const resenaSchema = new mongoose.Schema(
       },
       default: "pendiente",
     },
+    // Campos usados por las estadísticas del Taller U2 · Tarjeta B.
+    tags: {
+      type: [String],
+      default: [],
+      validate: {
+        validator: (tags) => tags.length <= 10,
+        message: "tags admite como máximo 10 elementos",
+      },
+    },
+    channel: {
+      type: String,
+      enum: ["WEB", "MOBILE"],
+      default: "WEB",
+    },
   },
   {
     collection: "resenas",
