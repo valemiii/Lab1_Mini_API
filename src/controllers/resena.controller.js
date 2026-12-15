@@ -8,6 +8,14 @@ const list = async (req, res, next) => {
   }
 };
 
+const listMine = async (req, res, next) => {
+  try {
+    res.json(await service.listMine(req.user.id, req.query));
+  } catch (error) {
+    next(error);
+  }
+};
+
 const getById = async (req, res, next) => {
   try {
     res.json(await service.getById(req.params.id));
@@ -50,4 +58,4 @@ const listByPadre = async (req, res, next) => {
   }
 };
 
-module.exports = { list, getById, create, update, remove, listByPadre };
+module.exports = { list, listMine, getById, create, update, remove, listByPadre };

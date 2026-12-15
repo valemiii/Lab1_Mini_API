@@ -539,6 +539,60 @@
           ]
         },
         {
+          "name": "Preparar producto sin stock (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"SinStock-{{$timestamp}}\",\n  \"price\": 1,\n  \"stock\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "const product = pm.response.json();",
+                  "pm.collectionVariables.set(\"productId2\", product.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "12. Pedido sin stock (409, ROLLBACK)",
           "request": {
             "method": "POST",
@@ -585,16 +639,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"409 Conflict\", () => pm.response.to.have.status(409));"
-                ]
-              }
-            },
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// Producto del seed con stock limitado; se fija antes de enviar el body para evitar una carrera async.",
-                  "pm.collectionVariables.set(\"productId2\", 1);"
                 ]
               }
             }

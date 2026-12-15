@@ -1,6 +1,7 @@
 const { Router } = require("express");
 const productController = require("../controllers/product.controller");
 const resenasController = require("../controllers/resena.controller");
+const rankingController = require("../controllers/ranking.controller");
 const { authenticateToken, requireRole } = require("../middlewares/auth");
 
 // Leer el catálogo es público; modificarlo, solo ADMIN
@@ -8,6 +9,7 @@ const router = Router();
 const onlyAdmin = [authenticateToken, requireRole("ADMIN")];
 
 router.get("/", productController.list);
+router.get("/ranking", rankingController.get);
 router.get("/search", productController.search);
 router.put("/:id/categories", onlyAdmin, productController.setCategories);
 router.get("/:id", productController.getById);

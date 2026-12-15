@@ -1,0 +1,182 @@
+{
+  "info": {
+    "_postman_id": "79296a1a-86c6-40b6-b415-3b61342c4868",
+    "name": "Taller · C · Valeria",
+    "description": "Pruebas de ranking de productos y reseñas propias. Requiere la API activa, PostgreSQL, MongoDB y datos de prueba de resenas.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "00 Login ADMIN",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@apdaf.com\",\n  \"password\": \"Admin123*\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Login ADMIN responde 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('Login devuelve token', () => pm.expect(body.token).to.be.a('string').and.not.empty);",
+              "pm.collectionVariables.set('adminToken', body.token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 GET ranking OK",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/ranking?minReviews=1&limit=5"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Ranking responde 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('Incluye minReviews, category y data', () => { pm.expect(body.minReviews).to.eql(1); pm.expect(body).to.have.property('category'); pm.expect(body.data).to.be.an('array'); });",
+              "pm.test('Los resultados incluyen position y average con un decimal', () => { pm.expect(body.data.length).to.be.greaterThan(0); body.data.forEach((item, index) => { pm.expect(item.position).to.eql(index + 1); pm.expect(item.average).to.be.a('number'); pm.expect(item.average).to.eql(Number(item.average.toFixed(1))); }); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 GET ranking minReviews 0",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/ranking?minReviews=0"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('minReviews=0 responde 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 GET ranking limit no numérico",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/ranking?limit=abc"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('limit=abc responde 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 GET mis reseñas OK",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/users/me/reviews?page=1&limit=10"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Mis reseñas responde 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('Incluye paginación y data', () => { pm.expect(body.data).to.be.an('array'); pm.expect(body.total).to.be.a('number'); pm.expect(body.page).to.eql(1); pm.expect(body.limit).to.eql(10); pm.expect(body.pages).to.be.a('number'); });",
+              "pm.test('No expone replies ni helpfulBy', () => body.data.forEach((review) => { pm.expect(review).not.to.have.property('replies'); pm.expect(review).not.to.have.property('helpfulBy'); }));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 GET mis reseñas sin token",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/users/me/reviews"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Sin token responde 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 GET mis reseñas page 0",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/users/me/reviews?page=0"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('page=0 responde 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
