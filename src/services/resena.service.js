@@ -2,6 +2,7 @@ const HttpError = require("../utils/httpError");
 const repo = require("../repositories/resenas.repository");
 const usersRepository = require("../repositories/users.repository");
 const productsRepository = require("../repositories/products.repository");
+const productRepository = require("../repositories/product.repository");
 
 const ALLOWED_SORT = ["createdAt", "calificacion"];
 const MAX_LIMIT = 50;
@@ -76,6 +77,52 @@ const list = async (query) => {
     ...doc.toObject({ virtuals: true }),
     producto: porUuid.get(doc.productoId) ?? null,
   }));
+  return { data, total, page, limit, pages: Math.ceil(total / limit) };
+};
+
+const listMine = async (userId, query = {}) => {
+  if (!Number.isSafeInteger(userId) || userId < 1) {
+    throw new HttpError(401, "Usuario no autenticado");
+  }
+  const page = query.page === undefined ? 1 : queryNumber(query.page);
+  const limit = query.limit === undefined ? 10 : queryNumber(query.limit);
+  if (!Number.isSafeInteger(page) || page < 1) {
+    throw new HttpError(400, "page debe ser un entero >= 1");
+  }
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
+    throw new HttpError(400, `limit debe ser un entero entre 1 y ${MAX_LIMIT}`);
+  }
+  if (!Number.isSafeInteger((page - 1) * limit)) {
+    throw new HttpError(400, "page es demasiado grande para el limit solicitado");
+  }
+
+  const user = await usersRepository.findUuidById(userId);
+  if (!user) throw new HttpError(401, "El usuario del token no existe");
+
+  const [docs, total] = await Promise.all([
+    repo.findByUsuarioIdPage({
+      usuarioId: user.uuid,
+      skip: (page - 1) * limit,
+      limit,
+    }),
+    repo.countByUsuarioId(user.uuid),
+  ]);
+  const productUuids = [...new Set(docs.map((doc) => doc.productoId))];
+  const products = productUuids.length
+    ? await productRepository.findManyByUuids(productUuids)
+    : [];
+  const productsByUuid = new Map(products.map((product) => [product.uuid, product]));
+  const data = docs.map((doc) => {
+    const review = doc.toObject({ virtuals: true });
+    delete review.replies;
+    delete review.helpfulBy;
+    const product = productsByUuid.get(doc.productoId);
+    return {
+      ...review,
+      producto: product ? { ...product, price: String(product.price) } : null,
+    };
+  });
+
   return { data, total, page, limit, pages: Math.ceil(total / limit) };
 };
 
@@ -156,4 +203,4 @@ const listByPadre = async (padreIdParam, query) => {
   return { producto: { ...producto, price: String(producto.price) }, resumen, data: docs };
 };
 
-module.exports = { list, getById, create, update, remove, listByPadre };
+module.exports = { list, listMine, getById, create, update, remove, listByPadre };

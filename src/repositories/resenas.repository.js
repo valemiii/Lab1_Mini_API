@@ -13,6 +13,11 @@ const findPage = ({ filter, sort, skip, limit }) =>
 // Total con el MISMO filtro de findPage (hito 4)
 const count = (filter) => Resena.countDocuments(filter);
 
+const findByUsuarioIdPage = ({ usuarioId, skip, limit }) =>
+  Resena.find({ usuarioId }).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit);
+
+const countByUsuarioId = (usuarioId) => Resena.countDocuments({ usuarioId });
+
 // Uno por id (hito 4)
 const findById = (id) => Resena.findById(id);
 
@@ -42,5 +47,5 @@ const deleteManyByPadre = (productoId) => Resena.deleteMany({ productoId });
 
 module.exports = {
   isValidId, findPage, count, findById, create, save, deleteById,
-  findByPadre, statsByPadre, deleteManyByPadre,
+  findByPadre, statsByPadre, deleteManyByPadre, findByUsuarioIdPage, countByUsuarioId,
 };

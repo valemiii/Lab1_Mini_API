@@ -8,6 +8,7 @@ const categoryRoutes = require("./category.routes");
 const meRoutes = require("./me.routes");
 const resenasRoutes = require("./resenas.routes");
 const favoriteRoutes = require("./favorite.routes");
+const userRoutes = require("./user.routes");
 
 // Archivo principal de rutas: cada recurso se monta en su propio prefijo
 const router = Router();
@@ -21,5 +22,6 @@ router.use("/categories", categoryRoutes);
 router.use("/me", meRoutes);
 router.use("/resenas", resenasRoutes);
 router.use("/favorites", favoriteRoutes);
+router.use("/users", userRoutes);
 
 module.exports = router;
