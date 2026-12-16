@@ -125,6 +125,17 @@ Esta tabla resume la distribución acordada para revisar y sustentar el laborato
 
 Esta sección describe las cuatro tarjetas integradas y la distribución del equipo para revisarlas y sustentarlas. Render redespliega automáticamente al actualizar `main`.
 
+Reparto del taller con MongoDB (diciembre):
+
+| Tarjeta | Funcionalidad | Persona asignada |
+|---|---|---|
+| A | Respuestas y «útil» | Brithany López |
+| B | Estadísticas de reseñas | Daniel Palacios |
+| C | Ranking y mis reseñas | Valeria Guaiguacundo |
+| D | Favoritos | Samuel Dávalos |
+
+Reparto del taller anterior (Lab 3, PostgreSQL):
+
 | Tarjeta | Funcionalidad | Persona asignada |
 |---|---|---|
 | A | Reseñas | Valeria Guaiguacundo |
@@ -242,3 +253,33 @@ identificador. La colección autosuficiente está en
 **Uso de IA · Tarjeta B:** se utilizó ChatGPT para revisar el contrato del taller,
 proponer la estructura del pipeline `$facet` y revisar las pruebas de validación;
 la implementación fue adaptada y verificada contra las convenciones actuales del repo.
+
+### Taller U2 · Tarjeta C · Ranking y mis reseñas · Valeria Guaiguacundo
+
+| Método | Ruta | Rol | Body | Respuestas |
+|---|---|---|---|---|
+| GET | `/api/products/ranking` | Público | — (query: `minReviews`, `limit`, `category`) | 200 `{ minReviews, category, data }`, cada elemento con `position`, `productId`, `product`, `average` (1 decimal) y `total` · 400 si `minReviews` o `limit` no son enteros positivos (`limit` máximo 50) |
+| GET | `/api/users/me/reviews` | Autenticado | — (query: `page`, `limit`) | 200 `{ data, total, page, limit, pages }` · 400 `page` o `limit` inválidos · 401 sin token |
+
+Por defecto `minReviews` es 1 y `limit` es 5. El promedio y el total por producto
+salen de MongoDB con un `$group` sobre `resenas`, ordenado por promedio, luego por
+total y al final por `_id` para que el desempate sea siempre el mismo. Con esos
+UUID se hace **una sola** consulta a PostgreSQL (`uuid in (...)`, y la categoría si
+viene en la query), así que son dos consultas sin importar cuántos productos
+haya. El servicio recorre el orden de MongoDB, se salta los productos que ya no
+existen o que no son de esa categoría (los deja en un `console.warn`) y recién
+ahí corta con `limit`, para no devolver menos de los pedidos.
+
+En "mis reseñas" el usuario sale del token, nunca del body. Las reseñas vienen
+de la más reciente a la más antigua, sin `replies` ni `helpfulBy`, y los
+productos de la página se traen juntos en una consulta, no uno por uno.
+`/ranking` está declarada antes de `/:id` en `product.routes.js`.
+
+**Código:** `src/repositories/ranking.repository.js` · `src/repositories/product.repository.js` · `src/services/ranking.service.js` · `src/controllers/ranking.controller.js` · `src/services/resena.service.js` (`listMine`) · `src/routes/product.routes.js` · `src/routes/user.routes.js`.
+**Postman:** carpeta «Taller · C · Valeria».
+
+### Colección completa
+
+`postman/G1_TallerU2.postman_collection.json` junta en un solo archivo la
+colección del laboratorio (hitos 4 a 6) y las cuatro carpetas del taller, en ese
+orden, para correrla con **Run collection** sobre `main`.
